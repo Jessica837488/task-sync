@@ -1,0 +1,25 @@
+{
+  "envId": "{{ENV_ID}}",
+  "$comments": "使用 cloudbase env:list 查看你的环境ID，然后替换 {{ENV_ID}}",
+  "region": "ap-shanghai",
+  "functionRoot": "./functions",
+  "functions": [],
+  "framework": {
+    "name": "important-reminder-app",
+    "plugins": {
+      "client": {
+        "use": "@cloudbase/framework-plugin-website",
+        "inputs": {
+          "outputPath": ".",
+          "cloudPath": "/",
+          "ignore": [
+            "cloudbaserc.json",
+            ".git/**/*",
+            "**/node_modules/**/*",
+            "**/.*"
+          ]
+        }
+      }
+    }
+  }
+}

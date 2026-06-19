@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务提醒 - 云端同步版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e6f7ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(24, 144, 255, 0.3);
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .status.connected {
+            background: rgba(82, 196, 26, 0.3);
+        }
+
+        .status.error {
+            background: rgba(255, 77, 79, 0.3);
+        }
+
+        .sync-info {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #1890ff;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #1890ff;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .task-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: #f5f7fa;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border-left: 4px solid #1890ff;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .task-item.high {
+            border-left-color: #ff4d4f;
+        }
+
+        .task-item.medium {
+            border-left-color: #faad14;
+        }
+
+        .task-item.low {
+            border-left-color: #52c41a;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-description {
+            color: #6b7280;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .task-meta {
+            font-size: 14px;
+            color: #6b7280;
+            margin: 8px 0;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+            transition: opacity 0.3s;
+        }
+
+        .btn-small:hover {
+            opacity: 0.8;
+        }
+
+        .btn-complete {
+            background: #52c41a;
+        }
+
+        .btn-delete {
+            background: #ff4d4f;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-tab:hover {
+            border-color: #1890ff;
+        }
+
+        .filter-tab.active {
+            background: #1890ff;
+            color: white;
+            border-color: #1890ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6b7280;
+        }
+
+        .setup-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .setup-modal.show {
+            display: flex;
+        }
+
+        .setup-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .setup-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .setup-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- 设置模态框 -->
+    <div class="setup-modal" id="setupModal">
+        <div class="setup-content">
+            <h2>⚙️ 云端同步设置</h2>
+            <p>要实现多用户实时同步，需要配置一个共享数据源。</p>
+            <p><strong>推荐方案：</strong>使用 JSONBin.io（免费、简单、无需注册后端）</p>
+            <div class="form-group">
+                <label>JSONBin API Key（可选，使用默认公共 Bin）</label>
+                <input type="text" id="apiKey" placeholder="请输入你的 API Key">
+                <small style="color: #6b7280;">访问 jsonbin.io 获取免费 API Key</small>
+            </div>
+            <button class="btn" onclick="closeSetup()" style="margin-top: 15px;">开始使用（使用默认配置）</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>⏰ 重要事务提醒</h1>
+            <p>云端同步版 - 多用户实时同步</p>
+            <div class="status" id="status">正在连接...</div>
+            <div class="sync-info" id="syncInfo">最后同步: 未同步</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">总任务</div>
+                <div class="stat-number" id="total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">待完成</div>
+                <div class="stat-number" id="pending">0</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #722ed1;">
+                <div class="stat-label">已完成</div>
+                <div class="stat-number" id="completed">0</div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="panel">
+                <h2>添加任务</h2>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label>任务标题 *</label>
+                        <input type="text" id="title" required placeholder="请输入任务标题">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>任务描述</label>
+                        <textarea id="description" rows="3" placeholder="请输入任务描述（可选）"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>提醒时间 *</label>
+                        <input type="datetime-local" id="datetime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>优先级</label>
+                        <select id="priority">
+                            <option value="low">低优先级</option>
+                            <option value="medium" selected>中优先级</option>
+                            <option value="high">高优先级</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn" id="submitBtn">添加任务</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>任务列表</h2>
+                
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">全部</button>
+                    <button class="filter-tab" data-filter="pending">待完成</button>
+                    <button class="filter-tab" data-filter="completed">已完成</button>
+                </div>
+
+                <div class="task-list" id="taskList">
+                    <div class="loading">正在加载任务...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 配置 ==========
+        // 使用 JSONBin.io 作为共享存储（免费方案）
+        const BIN_ID = '682f4a7eacd3cb34a5845678';  // 公共 Bin ID
+        const API_KEY = '$2b$10$your_api_key';        // 可选：你的 API Key
+        const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+        // ========== 全局变量 ==========
+        let tasks = [];
+        let currentFilter = 'all';
+        let pollInterval = null;
+        let isSyncing = false;
+
+        // ========== API 调用 ==========
+
+        // 从 JSONBin 加载任务
+        async function fetchTasks() {
+            try {
+                const response = await fetch(JSONBIN_URL, {
+                    method: 'GET',
+                    headers: {
+                        'X-Master-Key': API_KEY
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('加载失败');
+                }
+
+                const data = await response.json();
+                return data.record || [];
+            } catch (error) {
+                console.error('[Fetch] 加载失败:', error);
+                // 如果 JSONBin 失败，使用 localStorage
+                return loadLocalTasks();
+            }
+        }
+
+        // 保存任务到 JSONBin
+        async function saveTasksToCloud(taskList) {
+            try {
+                const response = await fetch(JSONBIN_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': API_KEY
+                    },
+                    body: JSON.stringify(taskList)
+                });
+
+                if (!response.ok) {
+                    throw new Error('保存失败');
+                }
+
+                console.log('[Save] 已同步到云端');
+                return true;
+            } catch (error) {
+                console.error('[Save] 保存失败:', error);
+                return false;
+            }
+        }
+
+        // ========== 本地存储后备 ==========
+
+        function loadLocalTasks() {
+            try {
+                const data = localStorage.getItem('cloud_tasks');
+                return data ? JSON.parse(data) : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function saveLocalTasks(taskList) {
+            try {
+                localStorage.setItem('cloud_tasks', JSON.stringify(taskList));
+            } catch (error) {
+                console.error('保存本地失败:', error);
+            }
+        }
+
+        // ========== 任务操作 ==========
+
+        // 加载任务
+        async function loadTasks() {
+            if (isSyncing) {
+                console.log('[Load] 正在同步中，跳过...');
+                return;
+            }
+
+            try {
+                isSyncing = true;
+                console.log('[Load] 开始加载任务...');
+
+                // 尝试从云端加载
+                const cloudTasks = await fetchTasks();
+                
+                if (cloudTasks && cloudTasks.length >= 0) {
+                    tasks = cloudTasks;
+                    updateStatus('云端已连接 ✓');
+                } else {
+                    // 如果云端失败，使用本地数据
+                    tasks = loadLocalTasks();
+                    updateStatus('本地模式', true);
+                }
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+            } catch (error) {
+                console.error('[Load] 加载失败:', error);
+                tasks = loadLocalTasks();
+                renderTasks();
+                updateStats();
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        // 添加任务
+        async function addTask(taskData) {
+            try {
+                console.log('[Add] 开始添加任务...');
+
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = true;
+                btn.textContent = '添加中...';
+
+                const newTask = {
+                    _id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    title: taskData.title,
+                    description: taskData.description,
+                    dateTime: taskData.dateTime,
+                    priority: taskData.priority,
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+
+                tasks.push(newTask);
+                
+                // 保存到云端
+                await saveTasksToCloud(tasks);
+                
+                // 保存到本地（后备）
+                saveLocalTasks(tasks);
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                alert('✅ 任务已添加！');
+                console.log('[Add] 任务添加成功:', newTask._id);
+            } catch (error) {
+                console.error('[Add] 添加失败:', error);
+                alert('❌ 添加失败: ' + error.message);
+            } finally {
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = false;
+                btn.textContent = '添加任务';
+            }
+        }
+
+        // 删除任务
+        async function deleteTask(taskId) {
+            if (!confirm('确定要删除这个任务吗？')) {
+                return;
+            }
+
+            try {
+                console.log('[Delete] 开始删除任务:', taskId);
+
+                tasks = tasks.filter(t => t._id !== taskId);
+                
+                // 保存到云端
+                await saveTasksToCloud(tasks);
+                
+                // 保存到本地
+                saveLocalTasks(tasks);
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                alert('✅ 任务已删除');
+                console.log('[Delete] 任务删除成功:', taskId);
+            } catch (error) {
+                console.error('[Delete] 删除失败:', error);
+                alert('❌ 删除失败: ' + error.message);
+            }
+        }
+
+        // 完成任务
+        async function completeTask(taskId) {
+            try {
+                const task = tasks.find(t => t._id === taskId);
+                if (!task) {
+                    console.log('[Complete] 任务未找到:', taskId);
+                    return;
+                }
+
+                console.log('[Complete] 开始更新任务状态:', taskId);
+
+                task.completed = !task.completed;
+                task.updatedAt = new Date().toISOString();
+
+                // 保存到云端
+                await saveTasksToCloud(tasks);
+                
+                // 保存到本地
+                saveLocalTasks(tasks);
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                console.log('[Complete] 任务状态更新成功:', taskId);
+            } catch (error) {
+                console.error('[Complete] 更新失败:', error);
+                alert('❌ 更新失败: ' + error.message);
+            }
+        }
+
+        // ========== 渲染和UI ==========
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            let filteredTasks = tasks;
+
+            if (currentFilter === 'pending') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = '<div class="loading">暂无任务<br><small>请在左侧添加任务</small></div>';
+                return;
+            }
+
+            // 按时间排序
+            filteredTasks.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+            taskList.innerHTML = filteredTasks.map(task => {
+                const priorityClass = task.priority || 'medium';
+                const completedClass = task.completed ? 'completed' : '';
+                
+                return `
+                    <div class="task-item ${priorityClass} ${completedClass}">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                        <div class="task-meta">
+                            🕐 ${formatDateTime(task.dateTime)}
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-small btn-complete" onclick="completeTask('${task._id}')">
+                                ${task.completed ? '↩️ 恢复' : '✅ 完成'}
+                            </button>
+                            <button class="btn-small btn-delete" onclick="deleteTask('${task._id}')">
+                                🗑️ 删除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const pending = tasks.filter(t => !t.completed).length;
+            const completed = tasks.filter(t => t.completed).length;
+
+            document.getElementById('total').textContent = total;
+            document.getElementById('pending').textContent = pending;
+            document.getElementById('completed').textContent = completed;
+        }
+
+        function updateStatus(text, isError = false) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = text;
+            statusEl.className = 'status ' + (isError ? 'error' : 'connected');
+        }
+
+        function updateSyncInfo() {
+            const now = new Date().toLocaleTimeString('zh-CN');
+            document.getElementById('syncInfo').textContent = `最后同步: ${now}`;
+        }
+
+        // ========== 事件监听 ==========
+
+        function setupEventListeners() {
+            console.log('[Setup] 设置事件监听...');
+
+            // 表单提交
+            document.getElementById('taskForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('title').value.trim();
+                const description = document.getElementById('description').value.trim();
+                const datetime = document.getElementById('datetime').value;
+                const priority = document.getElementById('priority').value;
+
+                if (!title || !datetime) {
+                    alert('请填写标题和时间');
+                    return;
+                }
+
+                addTask({
+                    title: title,
+                    description: description,
+                    dateTime: datetime,
+                    priority: priority
+                });
+
+                // 重置表单
+                document.getElementById('taskForm').reset();
+                setDefaultDateTime();
+            });
+
+            // 过滤器
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    document.querySelectorAll('.filter-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    renderTasks();
+                });
+            });
+
+            console.log('[Setup] 事件监听设置完成');
+        }
+
+        // ========== 工具函数 ==========
+
+        function setDefaultDateTime() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(9, 0, 0, 0);
+            document.getElementById('datetime').value = tomorrow.toISOString().slice(0, 16);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDateTime(dateTimeStr) {
+            try {
+                const date = new Date(dateTimeStr);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return dateTimeStr;
+            }
+        }
+
+        // ========== 设置模态框 ==========
+
+        function closeSetup() {
+            document.getElementById('setupModal').classList.remove('show');
+            init();
+        }
+
+        // ========== 初始化 ==========
+
+        async function init() {
+            console.log('========== 开始初始化 ==========');
+            
+            try {
+                updateStatus('正在连接...');
+
+                // 设置事件监听
+                setupEventListeners();
+
+                // 设置默认时间
+                setDefaultDateTime();
+
+                // 加载任务
+                await loadTasks();
+
+                // 开始轮询同步
+                startPolling();
+
+                console.log('========== 初始化完成 ==========');
+            } catch (error) {
+                console.error('初始化失败:', error);
+                updateStatus('初始化失败', true);
+            }
+        }
+
+        function startPolling() {
+            console.log('[Poll] 开始轮询同步...');
+            
+            // 每 10 秒同步一次
+            pollInterval = setInterval(async () => {
+                if (!isSyncing) {
+                    console.log('[Poll] 检查更新...');
+                    await loadTasks();
+                }
+            }, 10000);
+        }
+
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+                console.log('[Poll] 停止轮询');
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[DOM] DOM 加载完成');
+            
+            // 显示设置模态框（首次使用）
+            // document.getElementById('setupModal').classList.add('show');
+            
+            // 直接初始化
+            init();
+        });
+
+        // 页面卸载时停止轮询
+        window.addEventListener('beforeunload', function() {
+            stopPolling();
+        });
+    </script>
+</body>
+</html>

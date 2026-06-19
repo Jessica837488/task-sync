@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务提醒 - 云端同步版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e6f7ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(24, 144, 255, 0.3);
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .status.connected {
+            background: rgba(82, 196, 26, 0.3);
+        }
+
+        .status.error {
+            background: rgba(255, 77, 79, 0.3);
+        }
+
+        .sync-info {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #1890ff;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #1890ff;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #1890ff;
+            border: 2px solid #1890ff;
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+
+        .task-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: #f5f7fa;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border-left: 4px solid #1890ff;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .task-item.high {
+            border-left-color: #ff4d4f;
+        }
+
+        .task-item.medium {
+            border-left-color: #faad14;
+        }
+
+        .task-item.low {
+            border-left-color: #52c41a;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-description {
+            color: #6b7280;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .task-meta {
+            font-size: 14px;
+            color: #6b7280;
+            margin: 8px 0;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+            transition: opacity 0.3s;
+        }
+
+        .btn-small:hover {
+            opacity: 0.8;
+        }
+
+        .btn-complete {
+            background: #52c41a;
+        }
+
+        .btn-delete {
+            background: #ff4d4f;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-tab:hover {
+            border-color: #1890ff;
+        }
+
+        .filter-tab.active {
+            background: #1890ff;
+            color: white;
+            border-color: #1890ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6b7280;
+        }
+
+        .setup-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .setup-modal.show {
+            display: flex;
+        }
+
+        .setup-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .setup-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .setup-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #6b7280;
+        }
+
+        .setup-content code {
+            background: #f5f7fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .setup-content ol {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .setup-content li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+            color: #6b7280;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+            max-width: 300px;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 设置模态框 -->
+    <div class="setup-modal" id="setupModal">
+        <div class="setup-content">
+            <h2>☁️ 云端同步设置</h2>
+            <p>要实现多用户实时同步，需要配置 GitHub Gist 作为共享存储。</p>
+            
+            <h3 style="margin-top: 20px; margin-bottom: 10px; color: #333; font-size: 16px;">📝 配置步骤（免费）</h3>
+            <ol>
+                <li>访问 <a href="https://github.com/settings/tokens" target="_blank">GitHub Token 页面</a></li>
+                <li>点击 "Generate new token (classic)"</li>
+                <li>勾选 <code>gist</code> 权限</li>
+                <li>点击 "Generate token"</li>
+                <li>复制生成的 token（只显示一次！）</li>
+            </ol>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; color: #333; font-size: 16px;">🔗 使用现有 Gist（可选）</h3>
+            <p>如果你已经有 Gist，可以输入 Gist ID：</p>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>Gist ID（可选）</label>
+                <input type="text" id="gistId" placeholder="留空将创建新的 Gist">
+            </div>
+
+            <div class="form-group">
+                <label>GitHub Token *</label>
+                <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxx">
+                <small style="color: #6b7280;">Token 仅保存在本地浏览器，不会上传</small>
+            </div>
+
+            <button class="btn" onclick="saveSettings()" style="margin-top: 15px;">保存设置</button>
+            <button class="btn btn-secondary" onclick="useLocalMode()" style="margin-top: 10px;">暂时使用本地模式</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>⏰ 重要事务提醒</h1>
+            <p>云端同步版 - 多用户实时同步</p>
+            <div class="status" id="status" onclick="openSettings()">点击设置云端同步</div>
+            <div class="sync-info" id="syncInfo">最后同步: 未同步</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">总任务</div>
+                <div class="stat-number" id="total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">待完成</div>
+                <div class="stat-number" id="pending">0</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #722ed1;">
+                <div class="stat-label">已完成</div>
+                <div class="stat-number" id="completed">0</div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="panel">
+                <h2>添加任务</h2>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label>任务标题 *</label>
+                        <input type="text" id="title" required placeholder="请输入任务标题">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>任务描述</label>
+                        <textarea id="description" rows="3" placeholder="请输入任务描述（可选）"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>提醒时间 *</label>
+                        <input type="datetime-local" id="datetime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>优先级</label>
+                        <select id="priority">
+                            <option value="low">低优先级</option>
+                            <option value="medium" selected>中优先级</option>
+                            <option value="high">高优先级</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn" id="submitBtn">添加任务</button>
+                </form>
+
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
+                
+                <h3 style="margin-bottom: 10px; font-size: 14px; color: #6b7280;">数据管理</h3>
+                <button class="btn btn-secondary" onclick="manualSync()" style="margin-bottom: 10px;">🔄 立即同步</button>
+                <button class="btn btn-secondary" onclick="openSettings()">⚙️ 同步设置</button>
+            </div>
+
+            <div class="panel">
+                <h2>任务列表</h2>
+                
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">全部</button>
+                    <button class="filter-tab" data-filter="pending">待完成</button>
+                    <button class="filter-tab" data-filter="completed">已完成</button>
+                </div>
+
+                <div class="task-list" id="taskList">
+                    <div class="loading">正在加载任务...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 配置 ==========
+        let GITHUB_TOKEN = localStorage.getItem('github_token') || '';
+        let GIST_ID = localStorage.getItem('gist_id') || '';
+        const GIST_FILENAME = 'tasks.json';
+
+        // ========== 全局变量 ==========
+        let tasks = [];
+        let currentFilter = 'all';
+        let pollInterval = null;
+        let isSyncing = false;
+
+        // ========== GitHub Gist API ==========
+
+        // 从 Gist 加载任务
+        async function fetchTasksFromCloud() {
+            if (!GITHUB_TOKEN || !GIST_ID) {
+                throw new Error('未配置 GitHub Token 或 Gist ID');
+            }
+
+            try {
+                const response = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+                    headers: {
+                        'Authorization': `token ${GITHUB_TOKEN}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Gist 不存在，请检查 Gist ID');
+                    } else if (response.status === 401) {
+                        throw new Error('Token 无效或已过期');
+                    } else {
+                        throw new Error(`加载失败: ${response.status}`);
+                    }
+                }
+
+                const gist = await response.json();
+                
+                if (gist.files && gist.files[GIST_FILENAME]) {
+                    const content = gist.files[GIST_FILENAME].content;
+                    return JSON.parse(content) || [];
+                } else {
+                    return [];
+                }
+            } catch (error) {
+                console.error('[Fetch] 从云端加载失败:', error);
+                throw error;
+            }
+        }
+
+        // 保存任务到 Gist
+        async function saveTasksToCloud(taskList) {
+            if (!GITHUB_TOKEN) {
+                throw new Error('未配置 GitHub Token');
+            }
+
+            try {
+                const data = {
+                    tasks: taskList,
+                    lastUpdated: new Date().toISOString(),
+                    version: '1.0'
+                };
+
+                let url, method;
+                
+                if (GIST_ID) {
+                    // 更新现有 Gist
+                    url = `https://api.github.com/gists/${GIST_ID}`;
+                    method = 'PATCH';
+                } else {
+                    // 创建新 Gist
+                    url = 'https://api.github.com/gists';
+                    method = 'POST';
+                }
+
+                const body = {
+                    public: false,  // 私有 Gist
+                    files: {
+                        [GIST_FILENAME]: {
+                            content: JSON.stringify(data, null, 2)
+                        }
+                    },
+                    description: '任务数据 - 重要事务提醒'
+                };
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Authorization': `token ${GITHUB_TOKEN}`,
+                        'Accept': 'application/vnd.github.v3+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`保存失败: ${response.status}`);
+                }
+
+                const gist = await response.json();
+                
+                // 如果是新创建的 Gist，保存 Gist ID
+                if (!GIST_ID && gist.id) {
+                    GIST_ID = gist.id;
+                    localStorage.setItem('gist_id', GIST_ID);
+                    console.log('[Save] 新 Gist 已创建:', GIST_ID);
+                }
+
+                console.log('[Save] 已同步到云端');
+                return true;
+            } catch (error) {
+                console.error('[Save] 保存到云端失败:', error);
+                throw error;
+            }
+        }
+
+        // ========== 任务操作 ==========
+
+        // 加载任务
+        async function loadTasks() {
+            if (isSyncing) {
+                console.log('[Load] 正在同步中，跳过...');
+                return;
+            }
+
+            try {
+                isSyncing = true;
+                console.log('[Load] 开始加载任务...');
+
+                // 尝试从云端加载
+                if (GITHUB_TOKEN) {
+                    try {
+                        const cloudTasks = await fetchTasksFromCloud();
+                        tasks = cloudTasks;
+                        saveLocalBackup();  // 备份到本地
+                        updateStatus('云端已连接 ✓', false);
+                        console.log(`[Load] 从云端加载到 ${tasks.length} 个任务`);
+                    } catch (error) {
+                        console.warn('[Load] 云端加载失败，使用本地备份:', error.message);
+                        tasks = loadLocalBackup();
+                        updateStatus('离线模式', true);
+                    }
+                } else {
+                    // 没有配置 Token，使用本地数据
+                    tasks = loadLocalBackup();
+                    updateStatus('本地模式', true);
+                }
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+            } catch (error) {
+                console.error('[Load] 加载失败:', error);
+                tasks = loadLocalBackup();
+                renderTasks();
+                updateStats();
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        // 添加任务
+        async function addTask(taskData) {
+            try {
+                console.log('[Add] 开始添加任务...');
+
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = true;
+                btn.textContent = '添加中...';
+
+                const newTask = {
+                    _id: generateId(),
+                    title: taskData.title,
+                    description: taskData.description,
+                    dateTime: taskData.dateTime,
+                    priority: taskData.priority,
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+
+                tasks.push(newTask);
+                
+                // 保存到云端
+                if (GITHUB_TOKEN) {
+                    try {
+                        await saveTasksToCloud(tasks);
+                        showToast('✅ 任务已添加（已同步到云端）', 'success');
+                    } catch (error) {
+                        saveLocalBackup();
+                        showToast('✅ 任务已添加（保存在本地）', 'warning');
+                    }
+                } else {
+                    saveLocalBackup();
+                    showToast('✅ 任务已添加（本地模式）', 'success');
+                }
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                console.log('[Add] 任务添加成功:', newTask._id);
+            } catch (error) {
+                console.error('[Add] 添加失败:', error);
+                showToast('❌ 添加失败: ' + error.message, 'error');
+            } finally {
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = false;
+                btn.textContent = '添加任务';
+            }
+        }
+
+        // 删除任务
+        async function deleteTask(taskId) {
+            if (!confirm('确定要删除这个任务吗？')) {
+                return;
+            }
+
+            try {
+                console.log('[Delete] 开始删除任务:', taskId);
+
+                tasks = tasks.filter(t => t._id !== taskId);
+                
+                // 保存到云端
+                if (GITHUB_TOKEN) {
+                    try {
+                        await saveTasksToCloud(tasks);
+                        showToast('✅ 任务已删除（已同步到云端）', 'success');
+                    } catch (error) {
+                        saveLocalBackup();
+                        showToast('✅ 任务已删除（保存在本地）', 'warning');
+                    }
+                } else {
+                    saveLocalBackup();
+                    showToast('✅ 任务已删除', 'success');
+                }
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                console.log('[Delete] 任务删除成功:', taskId);
+            } catch (error) {
+                console.error('[Delete] 删除失败:', error);
+                showToast('❌ 删除失败: ' + error.message, 'error');
+            }
+        }
+
+        // 完成任务
+        async function completeTask(taskId) {
+            try {
+                const task = tasks.find(t => t._id === taskId);
+                if (!task) {
+                    console.log('[Complete] 任务未找到:', taskId);
+                    return;
+                }
+
+                console.log('[Complete] 开始更新任务状态:', taskId);
+
+                task.completed = !task.completed;
+                task.updatedAt = new Date().toISOString();
+                
+                // 保存到云端
+                if (GITHUB_TOKEN) {
+                    try {
+                        await saveTasksToCloud(tasks);
+                        showToast(task.completed ? '✅ 任务已完成（已同步）' : '↩️ 任务已恢复（已同步）', 'success');
+                    } catch (error) {
+                        saveLocalBackup();
+                        showToast(task.completed ? '✅ 任务已完成（本地）' : '↩️ 任务已恢复（本地）', 'warning');
+                    }
+                } else {
+                    saveLocalBackup();
+                    showToast(task.completed ? '✅ 任务已完成' : '↩️ 任务已恢复', 'success');
+                }
+
+                renderTasks();
+                updateStats();
+                updateSyncInfo();
+
+                console.log('[Complete] 任务状态更新成功:', taskId);
+            } catch (error) {
+                console.error('[Complete] 更新失败:', error);
+                showToast('❌ 更新失败: ' + error.message, 'error');
+            }
+        }
+
+        // ========== 本地备份 ==========
+
+        function saveLocalBackup() {
+            try {
+                localStorage.setItem('tasks_backup', JSON.stringify(tasks));
+            } catch (error) {
+                console.error('本地备份失败:', error);
+            }
+        }
+
+        function loadLocalBackup() {
+            try {
+                const data = localStorage.getItem('tasks_backup');
+                return data ? JSON.parse(data) : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        // ========== 渲染和UI ==========
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            let filteredTasks = tasks;
+
+            if (currentFilter === 'pending') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = '<div class="loading">暂无任务<br><small>请在左侧添加任务</small></div>';
+                return;
+            }
+
+            // 按时间排序
+            filteredTasks.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+            taskList.innerHTML = filteredTasks.map(task => {
+                const priorityClass = task.priority || 'medium';
+                const completedClass = task.completed ? 'completed' : '';
+                
+                return `
+                    <div class="task-item ${priorityClass} ${completedClass}">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                        <div class="task-meta">
+                            🕐 ${formatDateTime(task.dateTime)}
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-small btn-complete" onclick="completeTask('${task._id}')">
+                                ${task.completed ? '↩️ 恢复' : '✅ 完成'}
+                            </button>
+                            <button class="btn-small btn-delete" onclick="deleteTask('${task._id}')">
+                                🗑️ 删除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const pending = tasks.filter(t => !t.completed).length;
+            const completed = tasks.filter(t => t.completed).length;
+
+            document.getElementById('total').textContent = total;
+            document.getElementById('pending').textContent = pending;
+            document.getElementById('completed').textContent = completed;
+        }
+
+        function updateStatus(text, isError = false) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = text;
+            statusEl.className = 'status ' + (isError ? 'error' : 'connected');
+        }
+
+        function updateSyncInfo() {
+            const now = new Date().toLocaleTimeString('zh-CN');
+            document.getElementById('syncInfo').textContent = `最后同步: ${now}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'success' ? '#52c41a' : 
+                                  type === 'warning' ? '#faad14' : '#ff4d4f';
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ========== 事件监听 ==========
+
+        function setupEventListeners() {
+            console.log('[Setup] 设置事件监听...');
+
+            // 表单提交
+            document.getElementById('taskForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('title').value.trim();
+                const description = document.getElementById('description').value.trim();
+                const datetime = document.getElementById('datetime').value;
+                const priority = document.getElementById('priority').value;
+
+                if (!title || !datetime) {
+                    showToast('请填写标题和时间', 'error');
+                    return;
+                }
+
+                addTask({
+                    title: title,
+                    description: description,
+                    dateTime: datetime,
+                    priority: priority
+                });
+
+                // 重置表单
+                document.getElementById('taskForm').reset();
+                setDefaultDateTime();
+            });
+
+            // 过滤器
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    document.querySelectorAll('.filter-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    renderTasks();
+                });
+            });
+
+            console.log('[Setup] 事件监听设置完成');
+        }
+
+        // ========== 设置相关 ==========
+
+        function openSettings() {
+            document.getElementById('setupModal').classList.add('show');
+            document.getElementById('githubToken').value = GITHUB_TOKEN;
+            document.getElementById('gistId').value = GIST_ID;
+        }
+
+        function closeSettings() {
+            document.getElementById('setupModal').classList.remove('show');
+        }
+
+        function saveSettings() {
+            const token = document.getElementById('githubToken').value.trim();
+            const gistId = document.getElementById('gistId').value.trim();
+
+            if (!token) {
+                showToast('请输入 GitHub Token', 'error');
+                return;
+            }
+
+            GITHUB_TOKEN = token;
+            GIST_ID = gistId;
+
+            localStorage.setItem('github_token', GITHUB_TOKEN);
+            if (GIST_ID) {
+                localStorage.setItem('gist_id', GIST_ID);
+            }
+
+            closeSettings();
+            showToast('✅ 设置已保存，正在同步...', 'success');
+
+            // 重新加载任务
+            loadTasks();
+
+            // 开始轮询
+            startPolling();
+        }
+
+        function useLocalMode() {
+            closeSettings();
+            GITHUB_TOKEN = '';
+            GIST_ID = '';
+            localStorage.removeItem('github_token');
+            localStorage.removeItem('gist_id');
+            
+            // 加载本地数据
+            tasks = loadLocalBackup();
+            renderTasks();
+            updateStats();
+            updateStatus('本地模式', true);
+            
+            showToast('已切换到本地模式', 'warning');
+        }
+
+        function manualSync() {
+            if (!GITHUB_TOKEN) {
+                openSettings();
+                showToast('请先配置 GitHub Token', 'warning');
+                return;
+            }
+
+            showToast('正在同步...', 'warning');
+            loadTasks();
+        }
+
+        // ========== 工具函数 ==========
+
+        function generateId() {
+            return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function setDefaultDateTime() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(9, 0, 0, 0);
+            document.getElementById('datetime').value = tomorrow.toISOString().slice(0, 16);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDateTime(dateTimeStr) {
+            try {
+                const date = new Date(dateTimeStr);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return dateTimeStr;
+            }
+        }
+
+        // ========== 轮询同步 ==========
+
+        function startPolling() {
+            console.log('[Poll] 开始轮询同步...');
+            
+            // 先停止现有的轮询
+            stopPolling();
+            
+            // 每 10 秒同步一次
+            pollInterval = setInterval(async () => {
+                if (!isSyncing && GITHUB_TOKEN) {
+                    console.log('[Poll] 检查更新...');
+                    try {
+                        const cloudTasks = await fetchTasksFromCloud();
+                        
+                        // 检查是否有更新
+                        if (JSON.stringify(cloudTasks) !== JSON.stringify(tasks)) {
+                            console.log('[Poll] 检测到更新，重新加载');
+                            tasks = cloudTasks;
+                            renderTasks();
+                            updateStats();
+                            updateSyncInfo();
+                            showToast('✅ 已同步最新数据', 'success');
+                        }
+                    } catch (error) {
+                        console.error('[Poll] 同步失败:', error);
+                    }
+                }
+            }, 10000);
+        }
+
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+                console.log('[Poll] 停止轮询');
+            }
+        }
+
+        // ========== 初始化 ==========
+
+        async function init() {
+            console.log('========== 开始初始化 ==========');
+            
+            try {
+                // 设置事件监听
+                setupEventListeners();
+
+                // 设置默认时间
+                setDefaultDateTime();
+
+                // 检查是否已配置
+                if (GITHUB_TOKEN) {
+                    updateStatus('正在连接...');
+                    await loadTasks();
+                    startPolling();
+                } else {
+                    // 未配置，显示设置模态框
+                    tasks = loadLocalBackup();
+                    renderTasks();
+                    updateStats();
+                    updateStatus('点击设置云端同步', true);
+                    
+                    // 延迟显示设置模态框
+                    setTimeout(() => {
+                        openSettings();
+                    }, 500);
+                }
+
+                console.log('========== 初始化完成 ==========');
+            } catch (error) {
+                console.error('初始化失败:', error);
+                updateStatus('初始化失败', true);
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[DOM] DOM 加载完成');
+            init();
+        });
+
+        // 页面卸载时停止轮询
+        window.addEventListener('beforeunload', function() {
+            stopPolling();
+        });
+    </script>
+</body>
+</html>

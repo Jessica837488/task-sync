@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务提醒 - 完整版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e6f7ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(24, 144, 255, 0.3);
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #1890ff;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #1890ff;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #1890ff;
+            border: 2px solid #1890ff;
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+
+        .task-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: #f5f7fa;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border-left: 4px solid #1890ff;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .task-item.high {
+            border-left-color: #ff4d4f;
+        }
+
+        .task-item.medium {
+            border-left-color: #faad14;
+        }
+
+        .task-item.low {
+            border-left-color: #52c41a;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-description {
+            color: #6b7280;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .task-meta {
+            font-size: 14px;
+            color: #6b7280;
+            margin: 8px 0;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+            transition: opacity 0.3s;
+        }
+
+        .btn-small:hover {
+            opacity: 0.8;
+        }
+
+        .btn-complete {
+            background: #52c41a;
+        }
+
+        .btn-delete {
+            background: #ff4d4f;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-tab:hover {
+            border-color: #1890ff;
+        }
+
+        .filter-tab.active {
+            background: #1890ff;
+            color: white;
+            border-color: #1890ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6b7280;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>⏰ 重要事务提醒</h1>
+            <p>完整版 - 支持导入/导出，多设备同步</p>
+            <div class="status" id="status">✓ 就绪</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">总任务</div>
+                <div class="stat-number" id="total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">待完成</div>
+                <div class="stat-number" id="pending">0</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #722ed1;">
+                <div class="stat-label">已完成</div>
+                <div class="stat-number" id="completed">0</div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="panel">
+                <h2>添加任务</h2>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label>任务标题 *</label>
+                        <input type="text" id="title" required placeholder="请输入任务标题">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>任务描述</label>
+                        <textarea id="description" rows="3" placeholder="请输入任务描述（可选）"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>提醒时间 *</label>
+                        <input type="datetime-local" id="datetime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>优先级</label>
+                        <select id="priority">
+                            <option value="low">低优先级</option>
+                            <option value="medium" selected>中优先级</option>
+                            <option value="high">高优先级</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn" id="submitBtn">添加任务</button>
+                </form>
+
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
+                
+                <h3 style="margin-bottom: 10px; font-size: 14px; color: #6b7280;">数据同步</h3>
+                <button class="btn btn-secondary" onclick="exportData()" style="margin-bottom: 10px;">📤 导出数据</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+            </div>
+
+            <div class="panel">
+                <h2>任务列表</h2>
+                
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">全部</button>
+                    <button class="filter-tab" data-filter="pending">待完成</button>
+                    <button class="filter-tab" data-filter="completed">已完成</button>
+                </div>
+
+                <div class="task-list" id="taskList">
+                    <div class="loading">正在加载任务...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 全局变量 ==========
+        let tasks = [];
+        let currentFilter = 'all';
+
+        // ========== 初始化 ==========
+
+        function init() {
+            console.log('========== 初始化开始 ==========');
+            
+            try {
+                // 加载任务
+                loadTasks();
+
+                // 设置事件监听
+                setupEventListeners();
+
+                // 设置默认时间
+                setDefaultDateTime();
+
+                updateStatus('✓ 就绪');
+                showToast('欢迎使用！数据自动保存在浏览器中', 'success');
+                
+                console.log('========== 初始化完成 ==========');
+            } catch (error) {
+                console.error('初始化失败:', error);
+                updateStatus('初始化失败', true);
+            }
+        }
+
+        // ========== 任务操作 ==========
+
+        function loadTasks() {
+            try {
+                const data = localStorage.getItem('tasks');
+                tasks = data ? JSON.parse(data) : [];
+                renderTasks();
+                updateStats();
+                console.log(`[Load] 加载到 ${tasks.length} 个任务`);
+            } catch (error) {
+                console.error('加载失败:', error);
+                tasks = [];
+                showToast('加载数据失败', 'error');
+            }
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+                console.log('[Save] 任务已保存');
+            } catch (error) {
+                console.error('保存失败:', error);
+                showToast('保存失败，请检查存储空间', 'error');
+            }
+        }
+
+        function addTask(taskData) {
+            try {
+                const newTask = {
+                    _id: generateId(),
+                    title: taskData.title,
+                    description: taskData.description,
+                    dateTime: taskData.dateTime,
+                    priority: taskData.priority,
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                updateStats();
+                
+                showToast('✅ 任务已添加！', 'success');
+                console.log('[Add] 任务添加成功:', newTask._id);
+                
+                return true;
+            } catch (error) {
+                console.error('[Add] 添加任务失败:', error);
+                showToast('❌ 添加失败: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        function deleteTask(taskId) {
+            if (!confirm('确定要删除这个任务吗？')) {
+                return;
+            }
+
+            try {
+                tasks = tasks.filter(t => t._id !== taskId);
+                saveTasks();
+                renderTasks();
+                updateStats();
+                
+                showToast('✅ 任务已删除', 'success');
+                console.log('[Delete] 任务删除成功:', taskId);
+            } catch (error) {
+                console.error('[Delete] 删除任务失败:', error);
+                showToast('❌ 删除失败: ' + error.message, 'error');
+            }
+        }
+
+        function completeTask(taskId) {
+            try {
+                const task = tasks.find(t => t._id === taskId);
+                if (!task) {
+                    console.log('[Complete] 任务未找到:', taskId);
+                    return;
+                }
+                
+                task.completed = !task.completed;
+                task.updatedAt = new Date().toISOString();
+                
+                saveTasks();
+                renderTasks();
+                updateStats();
+                
+                showToast(task.completed ? '✅ 任务已完成' : '↩️ 任务已恢复', 'success');
+                console.log('[Complete] 任务状态更新成功:', taskId);
+            } catch (error) {
+                console.error('[Complete] 更新任务失败:', error);
+                showToast('❌ 更新失败: ' + error.message, 'error');
+            }
+        }
+
+        // ========== 导入/导出 ==========
+
+        function exportData() {
+            try {
+                const data = {
+                    tasks: tasks,
+                    exportTime: new Date().toISOString(),
+                    version: '1.0'
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tasks_${new Date().getTime()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                showToast('✅ 数据已导出', 'success');
+                console.log('[Export] 数据已导出');
+            } catch (error) {
+                console.error('[Export] 导出失败:', error);
+                showToast('❌ 导出失败', 'error');
+            }
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.tasks && Array.isArray(data.tasks)) {
+                        // 合并数据（避免重复）
+                        const existingIds = new Set(tasks.map(t => t._id));
+                        const newTasks = data.tasks.filter(t => !existingIds.has(t._id));
+                        
+                        tasks = tasks.concat(newTasks);
+                        saveTasks();
+                        renderTasks();
+                        updateStats();
+
+                        showToast(`✅ 成功导入 ${newTasks.length} 个任务`, 'success');
+                        console.log(`[Import] 导入 ${newTasks.length} 个任务`);
+                    } else {
+                        throw new Error('无效的数据格式');
+                    }
+                } catch (error) {
+                    console.error('[Import] 导入失败:', error);
+                    showToast('❌ 导入失败: ' + error.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ========== 渲染和UI ==========
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            let filteredTasks = tasks;
+
+            if (currentFilter === 'pending') {
+                filteredTasks = tasks.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(t => t.completed);
+            }
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = '<div class="loading">暂无任务<br><small>请在左侧添加任务</small></div>';
+                return;
+            }
+
+            // 按时间排序
+            filteredTasks.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+            taskList.innerHTML = filteredTasks.map(task => {
+                const priorityClass = task.priority || 'medium';
+                const completedClass = task.completed ? 'completed' : '';
+                
+                return `
+                    <div class="task-item ${priorityClass} ${completedClass}">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                        <div class="task-meta">
+                            🕐 ${formatDateTime(task.dateTime)}
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-small btn-complete" onclick="completeTask('${task._id}')">
+                                ${task.completed ? '↩️ 恢复' : '✅ 完成'}
+                            </button>
+                            <button class="btn-small btn-delete" onclick="deleteTask('${task._id}')">
+                                🗑️ 删除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const pending = tasks.filter(t => !t.completed).length;
+            const completed = tasks.filter(t => t.completed).length;
+
+            document.getElementById('total').textContent = total;
+            document.getElementById('pending').textContent = pending;
+            document.getElementById('completed').textContent = completed;
+        }
+
+        function updateStatus(text, isError = false) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = text;
+            statusEl.style.background = isError ? 'rgba(255, 77, 79, 0.3)' : 'rgba(255, 255, 255, 0.2)';
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'success' ? '#52c41a' : '#ff4d4f';
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ========== 事件监听 ==========
+
+        function setupEventListeners() {
+            console.log('[Setup] 设置事件监听...');
+
+            // 表单提交
+            document.getElementById('taskForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('title').value.trim();
+                const description = document.getElementById('description').value.trim();
+                const datetime = document.getElementById('datetime').value;
+                const priority = document.getElementById('priority').value;
+
+                if (!title || !datetime) {
+                    showToast('请填写标题和时间', 'error');
+                    return;
+                }
+
+                addTask({
+                    title: title,
+                    description: description,
+                    dateTime: datetime,
+                    priority: priority
+                });
+
+                // 重置表单
+                document.getElementById('taskForm').reset();
+                setDefaultDateTime();
+            });
+
+            // 过滤器
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    document.querySelectorAll('.filter-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    renderTasks();
+                });
+            });
+
+            console.log('[Setup] 事件监听设置完成');
+        }
+
+        // ========== 工具函数 ==========
+
+        function generateId() {
+            return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function setDefaultDateTime() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(9, 0, 0, 0);
+            document.getElementById('datetime').value = tomorrow.toISOString().slice(0, 16);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDateTime(dateTimeStr) {
+            try {
+                const date = new Date(dateTimeStr);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return dateTimeStr;
+            }
+        }
+
+        // ========== 页面加载完成后初始化 ==========
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[DOM] DOM 加载完成');
+            init();
+        });
+    </script>
+</body>
+</html>

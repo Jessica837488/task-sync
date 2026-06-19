@@ -1,0 +1,9 @@
+{
+  "name": "taskApi",
+  "version": "1.0.0",
+  "description": "Task API for CloudBase",
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "^2.4.0"
+  }
+}
